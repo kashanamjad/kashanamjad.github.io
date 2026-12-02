@@ -55,7 +55,10 @@
   (async () => {
     const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     const [me, pr] = await Promise.all([fetch("/content/profile.json", { cache: "no-cache" }).then((r) => r.json()), fetch("/content/projects.json", { cache: "no-cache" }).then((r) => r.json())]);
-    const work = (pr.projects || []).filter((p) => p.featured).sort((a, b) => a.order - b.order).slice(0, 8);
+    // Key clients: featured projects with a usable client name (first name before a comma, leading "% " removed), up to eight.
+    const clientName = (p) => (typeof p.client === "string" ? p.client.split(",")[0].replace(/^%\s*/, "").trim() : "");
+    const work = (pr.projects || []).filter((p) => p.featured && clientName(p)).sort((a, b) => a.order - b.order).slice(0, 8);
+    if (me.cv_file) document.getElementById("pdf").href = me.cv_file;
     const c = me.contact, a = me.about;
     document.getElementById("cv").innerHTML = `
       <header>
@@ -71,7 +74,7 @@
         <div>
           <section><h2>Profile</h2><p>${esc(me.intro)}</p></section>
           <section><h2>Experience</h2>${(me.experience || []).map((x, k) => `<div class="job"><span class="mono" style="color:var(--muted);padding-top:.6mm">${esc(x.dates)}</span><div><b>${esc(x.title)}</b><span class="co">${esc(x.company)} · ${esc(x.place || "")}</span>${k < 4 && x.summary ? `<p>${esc(x.summary)}</p>` : ""}</div></div>`).join("")}</section>
-          <section><h2>Key clients</h2><ul class="work">${work.map((p) => `<li><b>${esc(p.client.split(",")[0].replace(/^%\s*/, ""))}</b>${esc(p.role)} · ${esc(p.agency)}</li>`).join("")}</ul></section>
+          <section><h2>Key clients</h2><ul class="work">${work.map((p) => `<li><b>${esc(clientName(p))}</b>${esc(p.role)} · ${esc(p.agency)}</li>`).join("")}</ul></section>
         </div>
         <aside class="side">
           <section><h2>Skills</h2><ul>${(a.skills || []).map((s) => `<li><b>${esc(s.name)}</b>${esc(s.detail)}</li>`).join("")}</ul></section>
